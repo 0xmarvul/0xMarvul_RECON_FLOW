@@ -1,256 +1,52 @@
-# 0xMarvul RECON FLOW
+<div align="center">
 
-![0xMarvul RECON FLOW](New_0xMarvul.png)
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,45:005a3c,100:0d1117&height=200&section=header&text=0xMarvul%20RECON%20FLOW&fontSize=42&fontColor=00CFA8&animation=twinkling&fontAlignY=40&desc=Bug%20Bounty%20Recon%20Automation&descAlignY=64&descSize=16&descColor=8B949E" width="100%"/>
 
-A comprehensive bash-based reconnaissance automation tool for bug bounty hunting and security assessments. This tool automates the process of subdomain enumeration, live host discovery, URL gathering, and sensitive file detection.
+</div>
+
+<div align="center">
+
+![Bash](https://img.shields.io/badge/Bash-0d1117?style=for-the-badge&logo=gnubash&logoColor=00CFA8)
+![Kali Linux](https://img.shields.io/badge/Kali%20Linux-0d1117?style=for-the-badge&logo=kalilinux&logoColor=00CFA8)
+![License](https://img.shields.io/badge/License-MIT-0d1117?style=for-the-badge&logoColor=00CFA8)
+
+</div>
+
+---
+
+A single-command recon pipeline for bug bounty hunters. Chains subdomain enumeration, live host detection, URL gathering, JS extraction, parameter discovery, and sensitive file detection — with checkpoint/resume so interrupted scans never start over.
+
+---
 
 ## Features
 
-- **Automated Subdomain Enumeration** — Multiple sources: Subfinder, Assetfinder, crt.sh, Shrewdeye, HackerTarget, RapidDNS, Anubis-DB
-- **Parallel Mode** — Run all enumeration tools simultaneously with `-parallel`
-- **Active Subdomain Bruteforce** — dnsx + SecLists 20k wordlist with automatic wildcard DNS detection
-- **Live Host Detection** — httpx single pass: produces both clean URLs and detailed info (status, title, server, size)
+- **Subdomain Enumeration** — Subfinder, Assetfinder, crt.sh, Shrewdeye, HackerTarget, RapidDNS, Anubis-DB, Chaos
+- **Parallel Mode** — Run all enumeration tools simultaneously (`-parallel`)
+- **Active Bruteforce** — dnsx + SecLists 20k wordlist with wildcard DNS detection (`-bruteforce`)
+- **Live Host Detection** — httpx single pass: clean URLs + status, title, server, size
 - **Technology Detection** — Detects CMS, frameworks, and web servers
-- **URL Discovery** — Gospider, Waybackurls, Katana — all properly merged into `allurls.txt`
-- **Extended URL Discovery** — GAU and Hakrawler with `-moreurls`
-- **URL Cleanup** — Filters junk extensions (images, fonts, media) while keeping `.pdf` and `.zip`
-- **Parameter Discovery** — ParamSpider with robust output detection across all versions
-- **JS/PHP/JSON/BIGRAC Filtering** — Automatic categorization of sensitive file types
-- **GF Patterns** — Filter URLs by vulnerability type (XSS, SQLi, SSRF, LFI, RCE, IDOR, SSTI)
-- **Grep Juicy URLs** — Categorized extraction: configs, backups, secrets, admin panels, APIs, cloud, etc.
-- **Directory Bruteforce** — Dirsearch with your custom wordlist or default
-- **Secret Finding** — SecretFinder scans JavaScript files for leaked secrets
-- **Screenshot Capture** — Gowitness screenshots all live hosts + generates HTML report
-- **Port Scanning** — Naabu fast discovery + Nmap service detection
-- **Subdomain Takeover** — Nuclei with takeover templates
-- **Discord Notifications** — Real-time alerts: scan start, completion, tool errors, critical takeovers
-- **ENTER to skip** — Skip any long-running tool instantly, partial results saved
-- **P to pause / C to resume** — Freeze the entire scan (SIGSTOP) and continue (SIGCONT)
+- **URL Discovery** — Gospider, Waybackurls, Katana, merged into `allurls.txt`
+- **Extended URL Discovery** — GAU + Hakrawler (`-moreurls`)
+- **URL Cleanup** — Filters images, fonts, and media; keeps `.pdf`, `.zip`, etc.
+- **Parameter Discovery** — ParamSpider with output detection across all versions
+- **JS / PHP / JSON / BIGRAC Filtering** — Automatic categorization of sensitive file types
+- **GF Patterns** — Filter URLs by vuln type: XSS, SQLi, SSRF, LFI, RCE, IDOR, SSTI (`-gf`)
+- **Grep Juicy URLs** — Categorized extraction: configs, backups, secrets, admin, APIs, cloud (`-grep`)
+- **Directory Bruteforce** — Dirsearch with your own wordlist or default (`-dir`)
+- **Secret Finding** — SecretFinder on all extracted JavaScript files (`-secret`)
+- **Screenshot Capture** — Gowitness on all live hosts + HTML report (`-gowitness`)
+- **Port Scanning** — Naabu fast discovery + Nmap service detection (`-port`)
+- **Subdomain Takeover** — Nuclei takeover templates (`-takeover`)
+- **Discord Notifications** — Scan start, completion, errors, and critical findings
+- **ENTER to skip** — Skip any long-running tool, partial results saved
+- **P to pause / C to resume** — Freeze and resume the scan mid-tool
 - **Checkpoint / Resume** — Automatically resumes from last completed step after any interruption
-- **Dynamic Progress Counter** — `[3/9]` steps based on your enabled flags
-- **Smart Summary** — Only shows files that exist and have content, with line counts
-- **@ Filter** — Automatically removes email-style noise from subdomain results
 
 ---
 
-## Checkpoint / Resume System
+## Setup
 
-The most powerful feature — your scan **never starts from zero** after an interruption.
-
-### How it works
-
-After each step fully completes, its key is written to `target.com/.checkpoint`. If the scan is interrupted for **any reason**:
-
-- `Ctrl+C` — trap fires, saves last completed step immediately
-- Power cut / `kill -9` — heartbeat writes checkpoint every 2 seconds
-- Internet loss — tools fail/timeout gracefully, scan continues
-- Laptop closed / suspended — resumes from checkpoint on next run
-
-### Resuming
-
-Just run the exact same command again:
-
-```bash
-./0xMarvul_RECON_FLOW.sh target.com -moreurls -gf -grep
-```
-
-The script detects the checkpoint and resumes automatically:
-
-```
-  [!] Previous scan found for target.com — resuming automatically
-  [*] Completed steps will be skipped
-
-  [*] ⏭  Skipping: Subdomain Enumeration (already completed)
-  [*] ⏭  Skipping: DNS Resolution (already completed)
-  [*] ⏭  Skipping: Live Host Check (already completed)
-
-  ┌─────────────────────────────────────────────────────┐
-  │  [4/9] URL Gathering
-  │  Started: 14:32:01
-  └─────────────────────────────────────────────────────┘
-```
-
-### Directory behavior
-
-| Situation | What happens |
-|-----------|-------------|
-| Checkpoint found | Resumes automatically — no questions asked |
-| No checkpoint, `all_subs.txt` exists | Previous scan completed — asks before overwriting |
-| No directory at all | Fresh target — creates directory and runs |
-
-### Important notes
-
-- Checkpoint is saved **per completed step** — if interrupted mid-step, that step reruns from scratch (safe — no partial data)
-- Checkpoint file is deleted automatically when scan completes successfully
-- To rescan a finished target: delete the `target.com/` folder and run again
-
----
-
-## Skip / Pause / Continue
-
-Every long-running tool shows:
-
-```
-  [*] Running Katana...
-  ↵  ENTER to skip  |  P to pause
-```
-
-| Key | Action |
-|-----|--------|
-| `ENTER` | Skip current tool — saves partial results, moves to next |
-| `P` | Pause entire scan — freezes tool + all child processes (zero CPU) |
-| `C` | Resume scan — continues exactly where it stopped |
-
----
-
-## Prerequisites
-
-### Required Tools
-
-1. **Subfinder**
-   ```bash
-   go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-   ```
-
-2. **Assetfinder**
-   ```bash
-   go install github.com/tomnomnom/assetfinder@latest
-   ```
-
-3. **httpx**
-   ```bash
-   go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-   ```
-
-4. **Gospider**
-   ```bash
-   go install github.com/jaeles-project/gospider@latest
-   ```
-
-5. **Waybackurls**
-   ```bash
-   go install github.com/tomnomnom/waybackurls@latest
-   ```
-
-6. **Katana**
-   ```bash
-   go install github.com/projectdiscovery/katana/cmd/katana@latest
-   ```
-
-7. **ParamSpider**
-   ```bash
-   pip install paramspider
-   ```
-
-8. **jq**
-   ```bash
-   sudo apt-get install jq
-   ```
-
-9. **curl**
-   ```bash
-   sudo apt-get install curl
-   ```
-
-### Optional Tools
-
-10. **Dirsearch** (for `-dir` flag)
-    ```bash
-    pip install dirsearch
-    ```
-
-11. **SecretFinder** (for `-secret` flag)
-    ```bash
-    git clone https://github.com/m4ll0k/SecretFinder.git
-    cd SecretFinder
-    pip install -r requirements.txt
-    sudo ln -s $(pwd)/SecretFinder.py /usr/local/bin/secretfinder
-    sudo chmod +x /usr/local/bin/secretfinder
-    ```
-
-12. **Gowitness** (for `-gowitness` flag)
-    ```bash
-    go install github.com/sensepost/gowitness/v3@latest
-    ```
-
-13. **Nuclei** (for `-takeover` flag)
-    ```bash
-    go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
-    nuclei -update-templates
-    ```
-
-14. **GF + Patterns** (for `-gf` flag)
-    ```bash
-    go install github.com/tomnomnom/gf@latest
-    git clone https://github.com/1ndianl33t/Gf-Patterns.git
-    mkdir -p ~/.gf && cp Gf-Patterns/*.json ~/.gf/
-    ```
-
-15. **GAU** (for `-moreurls` flag)
-    ```bash
-    go install github.com/lc/gau/v2/cmd/gau@latest
-    ```
-
-16. **Hakrawler** (for `-moreurls` flag)
-    ```bash
-    go install github.com/hakluke/hakrawler@latest
-    ```
-
-17. **Naabu** (for `-port` flag)
-    ```bash
-    go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
-    ```
-
-18. **Nmap** (for `-port` flag)
-    ```bash
-    sudo apt-get install nmap
-    ```
-
-19. **dnsx** (for `-port` and `-bruteforce` flags)
-    ```bash
-    go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
-    ```
-
-20. **SecLists** (for `-bruteforce` flag)
-    ```bash
-    sudo apt install seclists
-    ```
-
-### Quick Install (All Go Tools)
-
-```bash
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-go install github.com/tomnomnom/assetfinder@latest
-go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-go install github.com/jaeles-project/gospider@latest
-go install github.com/tomnomnom/waybackurls@latest
-go install github.com/projectdiscovery/katana/cmd/katana@latest
-go install github.com/tomnomnom/gf@latest
-go install github.com/lc/gau/v2/cmd/gau@latest
-go install github.com/hakluke/hakrawler@latest
-go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
-go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
-go install github.com/sensepost/gowitness/v3@latest
-
-pip install paramspider dirsearch
-
-git clone https://github.com/m4ll0k/SecretFinder.git
-cd SecretFinder && pip install -r requirements.txt
-sudo ln -s $(pwd)/SecretFinder.py /usr/local/bin/secretfinder
-sudo chmod +x /usr/local/bin/secretfinder && cd ..
-
-git clone https://github.com/1ndianl33t/Gf-Patterns.git
-mkdir -p ~/.gf && cp Gf-Patterns/*.json ~/.gf/
-
-sudo apt install seclists
-
-export PATH=$PATH:$(go env GOPATH)/bin
-echo 'export PATH=$PATH:$(go env GOPATH)/bin' >> ~/.bashrc
-```
-
----
-
-## Installation
+**1. Clone the repo**
 
 ```bash
 git clone https://github.com/0xmarvul/0xMarvul_RECON_FLOW.git
@@ -258,201 +54,192 @@ cd 0xMarvul_RECON_FLOW
 chmod +x 0xMarvul_RECON_FLOW.sh
 ```
 
+**2. Add your Chaos API key (optional)**
+
+Chaos gives you massive passive subdomain datasets from ProjectDiscovery. Get a free key at https://cloud.projectdiscovery.io, then open the script and set:
+
+```bash
+CHAOS_KEY="your-api-key-here"
+```
+
+Install the Chaos client:
+
+```bash
+go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest
+```
+
+**3. Add your Discord webhook (optional)**
+
+Create a webhook in your Discord server under Server Settings > Integrations > Webhooks, then set:
+
+```bash
+DISCORD_WEBHOOK="https://discord.com/api/webhooks/YOUR_WEBHOOK_URL"
+```
+
+You can also pass it at runtime without editing the script:
+
+```bash
+./0xMarvul_RECON_FLOW.sh target.com --webhook "https://discord.com/api/webhooks/YOUR_WEBHOOK_URL"
+```
+
+**4. Add your Dirsearch wordlist**
+
+The script looks for your wordlist at `~/Desktop/WORDLIST/ULTRA_MEGA.txt`. You need to provide your own — place your preferred wordlist there:
+
+```bash
+mkdir -p ~/Desktop/WORDLIST
+cp /path/to/your/wordlist.txt ~/Desktop/WORDLIST/ULTRA_MEGA.txt
+```
+
+You can use any wordlist (SecLists, custom, etc.). Or pass a custom path at runtime:
+
+```bash
+./0xMarvul_RECON_FLOW.sh target.com -dir /path/to/your/wordlist.txt
+```
+
+If neither is found, Dirsearch falls back to its built-in wordlist.
+
+---
+
+## Required Tools
+
+Install the core tools before running:
+
+```bash
+# Go-based tools
+go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+go install -v github.com/tomnomnom/assetfinder@latest
+go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
+go install -v github.com/jaeles-project/gospider@latest
+go install -v github.com/tomnomnom/waybackurls@latest
+go install -v github.com/projectdiscovery/katana/cmd/katana@latest
+go install -v github.com/devanshbatham/paramspider@latest
+
+# System tools
+sudo apt install jq curl
+
+# Optional but recommended
+go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest
+go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
+go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
+go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+go install -v github.com/lc/gau/v2/cmd/gau@latest
+go install -v github.com/hakluke/hakrawler@latest
+go install -v github.com/sensepost/gowitness/v3@latest
+pip3 install dirsearch
+pip3 install secretfinder
+sudo apt install nmap seclists
+```
+
 ---
 
 ## Usage
 
-```bash
+```
 ./0xMarvul_RECON_FLOW.sh <domain> [flags]
+
+Subdomain:
+  -parallel            Run enumeration tools in parallel (faster)
+  -bruteforce          Active bruteforce with dnsx + SecLists (20k wordlist)
+
+URL Gathering:
+  -moreurls            Extra URL gathering with GAU and Hakrawler
+
+Analysis:
+  -gf                  GF patterns — filter URLs by vuln type
+  -grep                Grep juicy URLs (configs, backups, secrets, etc.)
+  -secret              Find secrets in JavaScript files
+
+Active:
+  -dir                 Directory bruteforce with Dirsearch
+  -dir /path/wordlist  Use custom wordlist for Dirsearch
+  -port                Port scanning with Naabu + Nmap
+  -takeover            Subdomain takeover check with Nuclei
+  -gowitness           Screenshot all live hosts
+
+Misc:
+  --webhook <url>      Discord webhook URL (overrides script variable)
+  --no-notify          Disable Discord notifications
 ```
 
-### Flags
-
-| Flag | Description |
-|------|-------------|
-| `-parallel` | Run subdomain enumeration tools in parallel |
-| `-bruteforce` | Active subdomain bruteforce with dnsx + SecLists 20k |
-| `-moreurls` | Extra URL gathering with GAU and Hakrawler |
-| `-dir` | Directory bruteforce with Dirsearch (default wordlist) |
-| `-dir /path/wordlist` | Directory bruteforce with custom wordlist |
-| `-secret` | Find secrets in JavaScript files |
-| `-takeover` | Subdomain takeover check with Nuclei |
-| `-gf` | GF patterns to filter URLs by vulnerability type |
-| `-grep` | Extract juicy URLs by category |
-| `-port` | Port scanning with Naabu + Nmap |
-| `-gowitness` | Screenshot all live hosts |
-| `--webhook <url>` | Custom Discord webhook URL |
-| `--no-notify` | Disable Discord notifications |
-
-### Examples
+**Examples:**
 
 ```bash
 # Basic recon
 ./0xMarvul_RECON_FLOW.sh target.com
 
-# Fast + active subdomain discovery
+# Fast parallel + active bruteforce
 ./0xMarvul_RECON_FLOW.sh target.com -parallel -bruteforce
 
 # Deep URL analysis
 ./0xMarvul_RECON_FLOW.sh target.com -moreurls -gf -grep
 
-# Visual recon + ports
+# Screenshots + port scan
 ./0xMarvul_RECON_FLOW.sh target.com -gowitness -port
 
-# Custom wordlist for directory bruteforce
-./0xMarvul_RECON_FLOW.sh target.com -dir /usr/share/wordlists/dirb/big.txt
-
-# Full scan
-./0xMarvul_RECON_FLOW.sh target.com -parallel -bruteforce -moreurls -dir -secret -gf -grep -gowitness -port
+# Full recon
+./0xMarvul_RECON_FLOW.sh target.com -parallel -moreurls -dir -secret -gf -gowitness
 ```
 
 ---
 
-## Output Structure
+## Checkpoint / Resume
+
+The scan saves progress after every completed step. If interrupted for any reason — Ctrl+C, power cut, crash — just run the same command again and it picks up from where it stopped.
 
 ```
 target.com/
-├── .checkpoint                  # Resume file (deleted when scan completes)
-├── subs_subfinder.txt           # Subdomains from Subfinder
-├── subs_assetfinder.txt         # Subdomains from Assetfinder
-├── subs_crtsh.txt               # Subdomains from crt.sh
-├── subs_shrewdeye.txt           # Subdomains from Shrewdeye
-├── subs_hackertarget.txt        # Subdomains from HackerTarget
-├── subs_rapiddns.txt            # Subdomains from RapidDNS
-├── subs_anubis.txt              # Subdomains from Anubis-DB
-├── subs_bruteforce.txt          # Active bruteforce results (if -bruteforce)
-├── all_subs.txt                 # All unique subdomains (deduplicated, @ filtered)
-├── live_hosts.txt               # Clean URLs for tools
-├── live_hosts_detailed.txt      # Live hosts with status, title, server, size
-├── tech_detect.txt              # Detected technologies
-├── gospider_output/             # Gospider crawl results
-├── gospider_urls.txt            # Gospider URLs extracted and merged
-├── wayback.txt                  # Wayback Machine URLs
-├── katana.txt                   # Katana crawler URLs
-├── gau.txt                      # GAU URLs (if -moreurls)
-├── hakrawler.txt                # Hakrawler URLs (if -moreurls)
-├── allurls.txt                  # All URLs combined, deduplicated, cleaned
-├── params.txt                   # Parameters from ParamSpider
-├── javascript.txt               # JavaScript file URLs
-├── php.txt                      # PHP file URLs
-├── json.txt                     # JSON file URLs
-├── BIGRAC.txt                   # Sensitive files (swagger, .env, configs, etc.)
-├── gowitness_output/            # Screenshots (if -gowitness)
-│   ├── *.jpeg                   # Screenshots per host
-│   ├── gowitness.sqlite3        # Gowitness database
-│   └── report/report.html       # HTML report — open in browser
-├── gf/                          # GF vulnerability patterns (if -gf)
-│   ├── xss.txt
-│   ├── sqli.txt
-│   ├── ssrf.txt
-│   ├── lfi.txt
-│   ├── redirect.txt
-│   ├── rce.txt
-│   ├── idor.txt
-│   └── ssti.txt
-├── grep_results/                # Juicy URLs by category (if -grep)
-│   ├── config.txt
-│   ├── backup.txt
-│   ├── database.txt
-│   ├── secrets.txt
-│   ├── sourcecode.txt
-│   ├── api.txt
-│   ├── admin.txt
-│   ├── debug.txt
-│   ├── logs.txt
-│   ├── uploads.txt
-│   ├── keys.txt
-│   ├── datafiles.txt
-│   ├── internal.txt
-│   ├── cloud.txt
-│   └── ALL_JUICY.txt
-├── takeover_results.txt         # Takeover vulnerabilities (if -takeover)
-├── secrets_found.txt            # Secrets in JS files (if -secret)
-├── mar0xwan.txt                 # Dirsearch results (if -dir)
-├── open_ports.txt               # Open ports (if -port)
-└── ports_detailed.txt           # Nmap service scan (if -port)
+  .checkpoint          # tracks completed steps
+  all_subs.txt
+  live_hosts.txt
+  allurls.txt
+  ...
 ```
 
----
-
-## Discord Notifications
-
-Enabled by default. Sends three types of messages:
-
-- **Scan Started** — target and timestamp
-- **Scan Completed** — full stats (subdomains, hosts, URLs, findings, duration)
-- **Tool Errors** — which tool failed, scan continues
-- **🚨 Critical** — instant alert if subdomain takeover found
-
-```bash
-# Custom webhook
-./0xMarvul_RECON_FLOW.sh target.com --webhook "https://discord.com/api/webhooks/YOUR_ID/TOKEN"
-
-# Disable
-./0xMarvul_RECON_FLOW.sh target.com --no-notify
-```
+To start a fresh scan on a domain you already scanned, the script will ask before overwriting.
 
 ---
 
-## BIGRAC Detection
+## Output Files
 
-**BIGRAC** (Bug bounty Interesting Gateways, Routes, Apis, and Configurations) automatically finds:
+All results go into a directory named after the target:
 
-- Swagger / OpenAPI documentation
-- Configuration files (`.env`, `config.yaml`, `config.json`)
-- Database files (`db.sql`, `dump.sql`)
-- Credential files (`.htpasswd`, `credentials`)
-- API schemas, manifests, package files
-
----
-
-## Color Coding
-
-| Color | Meaning |
-|-------|---------|
-| 🟢 Green | Success |
-| 🔴 Red | Error |
-| 🟡 Yellow | Warning / skip-pause hints |
-| 🔵 Cyan/Blue | Info and step headers `[N/TOTAL]` |
-| 🟣 Magenta | Section headers (Dependencies, Output Dir, Summary) |
-
----
-
-## Ethical Usage
-
-- ✅ Authorized security testing
-- ✅ Bug bounty programs
-- ✅ Your own domains
-- ✅ Educational purposes
-
-**Always ensure you have permission before scanning any target.**
+| File | Contents |
+|---|---|
+| `all_subs.txt` | All unique subdomains (deduplicated) |
+| `live_hosts.txt` | Live hosts (clean URLs) |
+| `live_hosts_detailed.txt` | Live hosts with status, title, server, size |
+| `tech_detect.txt` | Detected technologies |
+| `allurls.txt` | All URLs combined and cleaned |
+| `javascript.txt` | JavaScript file URLs |
+| `php.txt` | PHP file URLs |
+| `json.txt` | JSON file URLs |
+| `BIGRAC.txt` | Sensitive files: swagger, .env, configs, credentials |
+| `params.txt` | Discovered URL parameters |
+| `gf/` | GF pattern results per vuln class |
+| `grep_results/` | Juicy URLs by category |
+| `gowitness_output/` | Screenshots + HTML report |
+| `takeover_results.txt` | Subdomain takeover candidates |
+| `secrets_found.txt` | Secrets extracted from JavaScript |
+| `mar0xwan.txt` | Dirsearch results |
+| `open_ports.txt` | Open ports (Naabu) |
+| `ports_detailed.txt` | Service detection (Nmap) |
 
 ---
 
-## Contributing
+## Notes
 
-Contributions are welcome! Feel free to report bugs, suggest features, or submit pull requests.
-
-## License
-
-Open source — available for educational and ethical security testing purposes.
-
-## Author
-
-**Marwan Khodair** **(0xMarvul)**
-
-## Support
-
-If you find this tool useful, please consider giving it a ⭐ on GitHub!
-
-## Resources
-
-- [Subfinder](https://github.com/projectdiscovery/subfinder)
-- [httpx](https://github.com/projectdiscovery/httpx)
-- [Katana](https://github.com/projectdiscovery/katana)
-- [Gowitness](https://github.com/sensepost/gowitness)
-- [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
+- **Dirsearch wordlist**: the default path is `~/Desktop/WORDLIST/ULTRA_MEGA.txt`. Each user provides their own wordlist — the script does not ship one. Pass `-dir /path/to/wordlist` to use a different path.
+- **Chaos**: requires a free API key from https://cloud.projectdiscovery.io. Without it, the Chaos step is skipped.
+- **Discord**: set `DISCORD_WEBHOOK` in the script or pass `--webhook <url>` at runtime. Without it, notifications are silently skipped.
+- This tool is for authorized security testing and bug bounty hunting only. Use it only on targets you have explicit permission to test.
 
 ---
 
-*This tool aggregates data from multiple sources. Some may be temporarily unavailable. The scan continues and logs any failures.*
+<div align="center">
+
+Built by [0xMarvul](https://github.com/0xmarvul)
+
+</div>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,45:005a3c,100:0d1117&height=120&section=footer&animation=twinkling" width="100%"/>

@@ -18,9 +18,16 @@ BOLD='\033[1m'
 DIM='\033[2m'
 
 # Discord Webhook Configuration
-DISCORD_WEBHOOK="https://discord.com/api/webhooks/1451940045475807315/-6ecZ9WRgnY5GS-5iJ_BC0Cdus9L35BpBbIjsYRldmeQvOWYouGbddeTXJvWYKPQz5tg"
+# Paste your own Discord webhook URL here to enable notifications
+# Create one at: Server Settings > Integrations > Webhooks
+DISCORD_WEBHOOK=""
 NOTIFY_ENABLED=true
 START_TIME_EPOCH=$(date +%s)
+
+# Chaos API Key (ProjectDiscovery)
+# Get your free API key at https://cloud.projectdiscovery.io
+# Leave empty to skip Chaos subdomain enumeration
+CHAOS_KEY=""
 
 # Feature flags
 ENABLE_DIRSEARCH=false
@@ -309,6 +316,11 @@ check_dependencies() {
         if command -v "$tool" &>/dev/null; then print_success "$tool is installed"
         else print_warning "$tool is NOT installed"; missing_tools+=("$tool"); fi
     done
+    if command -v chaos &>/dev/null; then
+        [ -n "$CHAOS_KEY" ] && print_success "chaos is installed (API key set)" || print_warning "chaos installed but CHAOS_KEY is empty"
+    else
+        print_warning "chaos NOT installed (optional) — go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest"
+    fi
     [ "$ENABLE_DIRSEARCH" = true ]    && { command -v dirsearch &>/dev/null && print_success "dirsearch is installed" || { print_warning "dirsearch NOT installed"; optional_tools+=("dirsearch"); }; }
     [ "$ENABLE_SECRETFINDER" = true ] && { command -v secretfinder &>/dev/null && print_success "secretfinder is installed" || { print_warning "secretfinder NOT installed"; optional_tools+=("secretfinder"); }; }
     [ "$ENABLE_TAKEOVER" = true ]     && { command -v nuclei &>/dev/null && print_success "nuclei is installed" || { print_warning "nuclei NOT installed"; optional_tools+=("nuclei"); }; }
@@ -385,6 +397,7 @@ step_subdomain_enum() {
         command -v curl &>/dev/null && { (timeout 30 curl -s "https://api.hackertarget.com/hostsearch/?q=$DOMAIN" 2>/dev/null | cut -d',' -f1 | grep -v "error" > subs_hackertarget.txt) & pid_hackertarget=$!; }
         command -v curl &>/dev/null && { (timeout 30 curl -s "https://rapiddns.io/subdomain/$DOMAIN?full=1" 2>/dev/null | grep -oP '[\w.-]+\.'$DOMAIN'' | sort -u > subs_rapiddns.txt) & pid_rapiddns=$!; }
         { command -v curl &>/dev/null && command -v jq &>/dev/null; } && { (timeout 30 curl -s "https://anubisdb.com/anubis/subdomains/$DOMAIN" 2>/dev/null | jq -r '.[]' 2>/dev/null | sort -u > subs_anubis.txt) & pid_anubis=$!; }
+        { command -v chaos &>/dev/null && [ -n "$CHAOS_KEY" ]; } && { chaos -key "$CHAOS_KEY" -d "$DOMAIN" -silent > subs_chaos.txt 2>/dev/null & pid_chaos=$!; }
         print_info "Waiting for all subdomain tools to complete..."
         [ -n "${pid_subfinder:-}" ]    && { wait $pid_subfinder 2>/dev/null && print_success "Subfinder completed" || print_warning "Subfinder failed"; }
         [ -n "${pid_assetfinder:-}" ]  && { wait $pid_assetfinder 2>/dev/null && print_success "Assetfinder completed" || print_warning "Assetfinder failed"; }
@@ -393,6 +406,7 @@ step_subdomain_enum() {
         [ -n "${pid_hackertarget:-}" ] && { wait $pid_hackertarget 2>/dev/null && [ -s subs_hackertarget.txt ] && print_success "HackerTarget completed - Found $(wc -l < subs_hackertarget.txt) subdomains" || print_warning "HackerTarget returned no results"; }
         [ -n "${pid_rapiddns:-}" ]     && { wait $pid_rapiddns 2>/dev/null && [ -s subs_rapiddns.txt ] && print_success "RapidDNS completed - Found $(wc -l < subs_rapiddns.txt) subdomains" || print_warning "RapidDNS returned no results"; }
         [ -n "${pid_anubis:-}" ]       && { wait $pid_anubis 2>/dev/null && [ -s subs_anubis.txt ] && print_success "Anubis-DB completed - Found $(wc -l < subs_anubis.txt) subdomains" || print_warning "Anubis-DB returned no results"; }
+        [ -n "${pid_chaos:-}" ]        && { wait $pid_chaos 2>/dev/null && [ -s subs_chaos.txt ] && print_success "Chaos completed - Found $(wc -l < subs_chaos.txt) subdomains" || print_warning "Chaos returned no results (domain may not be in dataset)"; }
         print_success "Parallel subdomain enumeration completed!"
     else
         if command -v subfinder &>/dev/null; then
@@ -437,6 +451,16 @@ step_subdomain_enum() {
             curl -s "https://anubisdb.com/anubis/subdomains/$DOMAIN" 2>/dev/null | jq -r '.[]' 2>/dev/null | sort -u > subs_anubis.txt
             [ -s subs_anubis.txt ] && print_success "Anubis-DB completed - Found $(wc -l < subs_anubis.txt) subdomains" || print_warning "Anubis-DB returned no results"
         else print_warning "curl or jq not installed, skipping Anubis-DB..."; fi
+
+        if command -v chaos &>/dev/null && [ -n "$CHAOS_KEY" ]; then
+            print_info "Running Chaos (ProjectDiscovery)..."
+            chaos -key "$CHAOS_KEY" -d "$DOMAIN" -silent > subs_chaos.txt 2>/dev/null
+            [ -s subs_chaos.txt ] && print_success "Chaos completed - Found $(wc -l < subs_chaos.txt) subdomains" || print_warning "Chaos returned no results (domain may not be in dataset)"
+        elif ! command -v chaos &>/dev/null; then
+            print_warning "Chaos not installed — go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest"
+        else
+            print_warning "CHAOS_KEY is empty — skipping Chaos"
+        fi
     fi
 }
 
@@ -1002,6 +1026,7 @@ main() {
     _show_file "subs_hackertarget.txt"   "HackerTarget"
     _show_file "subs_rapiddns.txt"       "RapidDNS"
     _show_file "subs_anubis.txt"         "Anubis-DB"
+    _show_file "subs_chaos.txt"          "Chaos (ProjectDiscovery)"
     _show_file "subs_bruteforce.txt"     "Active dnsx bruteforce"
     _show_file "all_subs.txt"            "All unique subdomains (deduplicated)"
     _show_file "live_hosts.txt"          "Live hosts — clean URLs"
