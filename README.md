@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,45:005a3c,100:0d1117&height=200&section=header&text=0xMarvul%20RECON%20FLOW&fontSize=42&fontColor=00CFA8&animation=twinkling&fontAlignY=40&desc=Bug%20Bounty%20Recon%20Automation&descAlignY=64&descSize=16&descColor=8B949E" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0b1120,45:0d5a6e,100:0b1120&height=200&section=header&text=0xMarvul%20RECON%20FLOW&fontSize=42&fontColor=00D9FF&animation=twinkling&fontAlignY=40&desc=Bug%20Bounty%20Recon%20Automation&descAlignY=64&descSize=16&descColor=8B949E" width="100%"/>
 
 </div>
 
 <div align="center">
 
-![Bash](https://img.shields.io/badge/Bash-0d1117?style=for-the-badge&logo=gnubash&logoColor=00CFA8)
-![Kali Linux](https://img.shields.io/badge/Kali%20Linux-0d1117?style=for-the-badge&logo=kalilinux&logoColor=00CFA8)
-![License](https://img.shields.io/badge/License-MIT-0d1117?style=for-the-badge&logoColor=00CFA8)
+![Bash](https://img.shields.io/badge/Bash-0d1117?style=for-the-badge&logo=gnubash&logoColor=00D9FF)
+![Kali Linux](https://img.shields.io/badge/Kali%20Linux-0d1117?style=for-the-badge&logo=kalilinux&logoColor=00D9FF)
+![License](https://img.shields.io/badge/License-MIT-0d1117?style=for-the-badge&logoColor=00D9FF)
 
 </div>
 
@@ -242,4 +242,4 @@ Built by [0xMarvul](https://github.com/0xmarvul)
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,45:005a3c,100:0d1117&height=120&section=footer&animation=twinkling" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0b1120,45:0d5a6e,100:0b1120&height=120&section=footer&animation=twinkling" width="100%"/>
